@@ -1,0 +1,372 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOTIV8 Fitness Club</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#e51c2a;--bg:#0b0b0d;--card:#17171b;--line:#303036;--muted:#a3a3aa;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+header{height:70px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;background:#080809;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:900;font-size:24px;letter-spacing:1px}.logo span{color:var(--red)}
+button,.btn{border:0;border-radius:8px;padding:11px 16px;background:var(--red);color:white;font-weight:bold}
+button.secondary{background:#303036}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{max-width:1200px;margin:auto;padding:25px 5%}
+.hero{padding:55px 7%;background:linear-gradient(90deg,#080808ee,#08080888),url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600') center/cover;min-height:240px}
+.hero h1{font-size:clamp(38px,7vw,68px);margin:12px 0;font-weight:900}
+.hero h1 span{color:var(--red)}
+.muted{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:19px;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.stat{font-size:30px;font-weight:900;color:var(--red);margin:10px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tabs button{background:#242429;border:1px solid var(--line)}
+.tabs button.active{background:var(--red)}
+input,select,textarea{width:100%;background:#222228;color:white;border:1px solid #414149;border-radius:8px;padding:12px;margin:6px 0}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;color:#ccc;margin-top:8px}
+.form{max-width:430px;margin:40px auto}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:13px}
+.table-wrap{overflow-x:auto}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#391519;color:#ff9aa0;font-size:11px}
+.notice{padding:13px;background:#281518;border-left:3px solid var(--red);margin:12px 0;font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+#message{position:fixed;bottom:18px;left:18px;background:#25252a;border:1px solid var(--line);padding:13px 18px;border-radius:9px;display:none;z-index:20}
+footer{text-align:center;padding:30px;color:#777;border-top:1px solid var(--line)}
+@media(max-width:600px){header{padding:0 4%}.logo{font-size:20px}main{padding:20px 4%}.hero{padding:35px 5%}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo"><span>✥</span> MOTIV8</div>
+ <div class="row" style="flex:initial">
+  <span id="userLabel" class="muted"></span>
+  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Log out</button>
+ </div>
+</header>
+
+<section class="hero">
+ <p class="muted">MOTIV8 FITNESS CLUB</p>
+ <h1>YOUR BODY.<br><span>YOUR POWER.</span></h1>
+ <p class="muted">DISCIPLINE • MOVEMENT • RESULTS</p>
+</section>
+
+<main>
+<section id="authScreen">
+ <div class="card form">
+  <h2 id="authTitle">Welcome to MOTIV8</h2>
+  <p class="muted">Sign in or create your client account.</p>
+  <label>Full name (for new accounts)</label>
+  <input id="authName" placeholder="Your full name">
+  <label>Email</label>
+  <input id="authEmail" type="email" placeholder="you@example.com">
+  <label>Password</label>
+  <input id="authPassword" type="password" placeholder="Password">
+  <button style="width:100%;margin-top:12px" onclick="signIn()">Sign in</button>
+  <button class="secondary" style="width:100%;margin-top:9px" onclick="signUp()">Create client account</button>
+  <p class="muted">New self-registered accounts receive the Client role automatically.</p>
+ </div>
+</section>
+
+<section id="appScreen" class="hidden">
+ <div class="row" style="justify-content:space-between">
+  <div><h2 id="welcome">Dashboard</h2><p class="muted" id="roleLabel"></p></div>
+  <span class="pill" id="rolePill"></span>
+ </div>
+
+ <nav class="tabs" id="tabs"></nav>
+
+ <section id="dashboardPage">
+  <div class="grid">
+   <div class="card"><div class="muted">GYM MEMBERSHIP</div><div class="stat" id="membershipStatus">—</div><div class="muted" id="membershipDates">No membership found</div></div>
+   <div class="card"><div class="muted">DAYS REMAINING</div><div class="stat" id="daysLeft">—</div></div>
+   <div class="card"><div class="muted">LATEST WEIGHT</div><div class="stat" id="latestWeight">—</div><div class="muted">KG</div></div>
+   <div class="card"><div class="muted">VIDEO ACCESS</div><div class="stat" id="videoAccess">FREE</div></div>
+  </div>
+  <div class="card"><h3>Welcome to MOTIV8</h3><p class="muted">Stay consistent. Your results are built one workout at a time.</p></div>
+ </section>
+
+ <section id="membersPage" class="hidden">
+  <div class="card">
+   <h3>Members and Profiles</h3>
+   <p class="muted">Admin can view all profiles. Coaches can view their assigned clients.</p>
+   <button onclick="loadProfiles()">Refresh profiles</button>
+   <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email / ID</th><th>Role</th></tr></thead><tbody id="profilesTable"></tbody></table></div>
+  </div>
+  <div class="card adminOnly hidden">
+   <h3>Assign coach to client</h3>
+   <label>Coach profile ID</label><input id="assignCoach" placeholder="Coach UUID">
+   <label>Client profile ID</label><input id="assignClient" placeholder="Client UUID">
+   <button onclick="assignCoachToClient()">Save assignment</button>
+  </div>
+ </section>
+
+ <section id="subscriptionsPage" class="hidden">
+  <div class="card adminOnly hidden">
+   <h3>Create gym membership</h3>
+   <label>Client profile ID</label><input id="membershipClient" placeholder="Client UUID">
+   <label>Plan name</label>
+   <select id="membershipPlan"><option>Monthly</option><option>3 Months</option><option>6 Months</option><option>Annual</option></select>
+   <div class="row">
+    <div><label>Start date</label><input type="date" id="membershipStart"></div>
+    <div><label>End date</label><input type="date" id="membershipEnd"></div>
+   </div>
+   <label>Price</label><input type="number" id="membershipPrice" min="0" placeholder="Price">
+   <button onclick="createMembership()">Create membership</button>
+  </div>
+  <div class="card">
+   <h3>Membership records</h3>
+   <button onclick="loadMemberships()">Refresh</button>
+   <div class="table-wrap"><table><thead><tr><th>Client</th><th>Plan</th><th>Start</th><th>Expiry</th><th>Status</th></tr></thead><tbody id="membershipTable"></tbody></table></div>
+  </div>
+  <div class="card adminOnly hidden">
+   <h3>Create video subscription</h3>
+   <label>Client profile ID</label><input id="videoClient" placeholder="Client UUID">
+   <div class="row"><div><label>Start</label><input type="date" id="videoStart"></div><div><label>End</label><input type="date" id="videoEnd"></div></div>
+   <button onclick="createVideoSubscription()">Activate video subscription</button>
+  </div>
+ </section>
+
+ <section id="workoutsPage" class="hidden">
+  <div class="card coachOnly adminOnly hidden">
+   <h3>Create training plan</h3>
+   <label>Client profile ID</label><input id="planClient" placeholder="Client UUID">
+   <label>Plan title</label><input id="planTitle" placeholder="e.g. Upper / Lower">
+   <label>Description</label><textarea id="planDescription" placeholder="Training instructions"></textarea>
+   <button onclick="createPlan()">Save training plan</button>
+  </div>
+  <div class="card">
+   <h3>Training plans</h3>
+   <button onclick="loadPlans()">Refresh plans</button>
+   <div id="plansList"></div>
+  </div>
+ </section>
+
+ <section id="progressPage" class="hidden">
+  <div class="card">
+   <h3>Record your weight</h3>
+   <input id="weightInput" type="number" step="0.1" min="1" placeholder="Weight in KG">
+   <input id="weightNotes" placeholder="Notes (optional)">
+   <button onclick="saveWeight()">Save progress</button>
+  </div>
+  <div class="card"><h3>Weight history</h3><div id="weightHistory"></div></div>
+ </section>
+
+ <section id="videosPage" class="hidden">
+  <div class="card adminOnly hidden">
+   <h3>Add exercise video</h3>
+   <input id="newVideoTitle" placeholder="Video title">
+   <input id="newVideoUrl" placeholder="Video URL">
+   <select id="newVideoType"><option value="false">Free</option><option value="true">Premium</option></select>
+   <button onclick="addVideo()">Add video</button>
+  </div>
+  <div class="grid" id="videoList"></div>
+ </section>
+</section>
+</main>
+
+<footer>MOTIV8 FITNESS CLUB · TRAIN HARD. STAY CONSISTENT.</footer>
+<div id="message"></div>
+
+<script>
+// Replace these two values with your own Supabase project details.
+const SUPABASE_URL = "https://kcphgruygdbvgqwpxhov.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_KIr261xj_vhiC08Ci5k4eA_frM4P_xT";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null;
+let currentProfile = null;
+let currentRole = null;
+
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().slice(0,10);
+
+function notify(msg){
+ const box=$("message");box.textContent=msg;box.style.display="block";
+ setTimeout(()=>box.style.display="none",3500);
+}
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showAuth(){
+ $("authScreen").classList.remove("hidden");
+ $("appScreen").classList.add("hidden");
+ $("logoutBtn").classList.add("hidden");
+ $("userLabel").textContent="";
+}
+async function signIn(){
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||!password)return notify("Enter your email and password.");
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error)return notify(error.message);
+ await loadSession();
+}
+async function signUp(){
+ const name=$("authName").value.trim(),email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!name||!email||password.length<8)return notify("Enter your name, email and a password of at least 8 characters.");
+ const {error}=await db.auth.signUp({
+  email,password,
+  options:{data:{full_name:name}}
+ });
+ if(error)return notify(error.message);
+ notify("Account created. Check your email if confirmation is required.");
+}
+async function logout(){
+ await db.auth.signOut();currentUser=null;currentProfile=null;currentRole=null;showAuth();
+}
+async function loadSession(){
+ const {data:{user},error}=await db.auth.getUser();
+ if(error||!user){showAuth();return}
+ currentUser=user;
+ const {data:profile,error:pError}=await db.from("profiles").select("*").eq("id",user.id).single();
+ if(pError||!profile){notify("Could not load your profile. Contact the administrator.");showAuth();return}
+ currentProfile=profile;currentRole=profile.role;
+ $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");
+ $("logoutBtn").classList.remove("hidden");
+ $("userLabel").textContent=profile.full_name||user.email;
+ $("welcome").textContent="Welcome, "+(profile.full_name||"Member");
+ $("roleLabel").textContent="Your MOTIV8 dashboard";
+ $("rolePill").textContent=currentRole.toUpperCase();
+ buildTabs();await refreshAll();
+}
+function buildTabs(){
+ const items=[["dashboardPage","Dashboard"],["workoutsPage","Workouts"],["videosPage","Video Library"],["progressPage","My Progress"]];
+ if(currentRole==="admin")items.push(["membersPage","Members"],["subscriptionsPage","Subscriptions"]);
+ if(currentRole==="coach")items.push(["membersPage","My Clients"]);
+ if(currentRole==="admin"){}
+ $("tabs").innerHTML=items.map(([id,label],i)=>`<button class="${i===0?"active":""}" onclick="showPage('${id}',this)">${label}</button>`).join("");
+ document.querySelectorAll(".adminOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="admin"));
+ document.querySelectorAll(".coachOnly").forEach(el=>el.classList.toggle("hidden",currentRole!=="coach"&&currentRole!=="admin"));
+}
+function showPage(id,button){
+ ["dashboardPage","membersPage","subscriptionsPage","workoutsPage","progressPage","videosPage"].forEach(x=>$(x).classList.add("hidden"));
+ $(id).classList.remove("hidden");
+ document.querySelectorAll("#tabs button").forEach(x=>x.classList.remove("active"));
+ button.classList.add("active");
+ if(id==="membersPage")loadProfiles();
+ if(id==="subscriptionsPage")loadMemberships();
+ if(id==="workoutsPage")loadPlans();
+ if(id==="progressPage")loadWeights();
+ if(id==="videosPage")loadVideos();
+}
+async function refreshAll(){
+ await Promise.all([loadDashboard(),loadWeights(),loadPlans(),loadVideos()]);
+}
+async function loadDashboard(){
+ const {data:m}=await db.from("memberships").select("*").eq("client_id",currentUser.id).order("end_date",{ascending:false}).limit(1);
+ const membership=m?.[0];
+ if(membership){
+  const days=Math.max(0,Math.ceil((new Date(membership.end_date+"T23:59:59")-new Date())/86400000));
+  $("membershipStatus").textContent=days?"ACTIVE":"EXPIRED";
+  $("membershipDates").textContent=membership.plan_name+" · Expires "+membership.end_date;
+  $("daysLeft").textContent=days;
+ }else{$("membershipStatus").textContent="NONE";$("membershipDates").textContent="No membership found";$("daysLeft").textContent="—"}
+ const {data:v}=await db.from("video_subscriptions").select("id").eq("client_id",currentUser.id).eq("status","active").gte("end_date",today()).lte("start_date",today()).limit(1);
+ $("videoAccess").textContent=v?.length?"PREMIUM":"FREE";
+}
+async function loadProfiles(){
+ const {data,error}=await db.from("profiles").select("id,full_name,role").order("created_at",{ascending:false});
+ if(error)return notify(error.message);
+ $("profilesTable").innerHTML=(data||[]).map(p=>`<tr><td>${safe(p.full_name)}</td><td>${safe(p.id)}</td><td>${safe(p.role)}</td></tr>`).join("")||"<tr><td colspan='3'>No profiles found</td></tr>";
+}
+async function assignCoachToClient(){
+ const coach_id=$("assignCoach").value.trim(),client_id=$("assignClient").value.trim();
+ if(!coach_id||!client_id)return notify("Enter both profile IDs.");
+ const {error}=await db.from("coach_clients").insert({coach_id,client_id});
+ if(error)return notify(error.message);
+ notify("Coach assigned successfully.");
+}
+async function loadMemberships(){
+ let q=db.from("memberships").select("*").order("created_at",{ascending:false});
+ if(currentRole==="client")q=q.eq("client_id",currentUser.id);
+ const {data,error}=await q;
+ if(error)return notify(error.message);
+ $("membershipTable").innerHTML=(data||[]).map(m=>`<tr><td>${safe(m.client_id)}</td><td>${safe(m.plan_name)}</td><td>${safe(m.start_date)}</td><td>${safe(m.end_date)}</td><td>${safe(m.status)}</td></tr>`).join("")||"<tr><td colspan='5'>No memberships found</td></tr>";
+}
+async function createMembership(){
+ const client_id=$("membershipClient").value.trim(),start_date=$("membershipStart").value,end_date=$("membershipEnd").value;
+ if(!client_id||!start_date||!end_date)return notify("Complete all membership fields.");
+ if(end_date<start_date)return notify("End date must be after start date.");
+ const {error}=await db.from("memberships").insert({
+  client_id,plan_name:$("membershipPlan").value,start_date,end_date,
+  price:Number($("membershipPrice").value||0),status:"active"
+ });
+ if(error)return notify(error.message);
+ notify("Membership created.");loadMemberships();
+}
+async function createVideoSubscription(){
+ const client_id=$("videoClient").value.trim(),start_date=$("videoStart").value,end_date=$("videoEnd").value;
+ if(!client_id||!start_date||!end_date||end_date<start_date)return notify("Enter valid client and dates.");
+ const {error}=await db.from("video_subscriptions").insert({client_id,start_date,end_date,status:"active"});
+ if(error)return notify(error.message);
+ notify("Video subscription created.");
+}
+async function createPlan(){
+ const client_id=$("planClient").value.trim(),title=$("planTitle").value.trim();
+ if(!client_id||!title)return notify("Enter client ID and plan title.");
+ const {error}=await db.from("workout_plans").insert({
+  client_id,coach_id:currentUser.id,title,
+  description:$("planDescription").value,
+  plan_data:{}
+ });
+ if(error)return notify(error.message);
+ notify("Training plan saved.");loadPlans();
+}
+async function loadPlans(){
+ let q=db.from("workout_plans").select("*").order("created_at",{ascending:false});
+ if(currentRole==="client")q=q.eq("client_id",currentUser.id);
+ if(currentRole==="coach")q=q.eq("coach_id",currentUser.id);
+ const {data,error}=await q;
+ if(error)return notify(error.message);
+ $("plansList").innerHTML=(data||[]).map(p=>`<div class="card"><h3>${safe(p.title)}</h3><p class="muted">${safe(p.description)}</p><small class="muted">Client: ${safe(p.client_id)}</small></div>`).join("")||"<p class='muted'>No training plans yet.</p>";
+}
+async function saveWeight(){
+ const weight=Number($("weightInput").value);
+ if(!weight||weight<=0)return notify("Enter a valid weight.");
+ const {error}=await db.from("progress_logs").insert({client_id:currentUser.id,weight,notes:$("weightNotes").value});
+ if(error)return notify(error.message);
+ $("weightInput").value="";$("weightNotes").value="";
+ notify("Progress saved.");await loadWeights();await loadDashboard();
+}
+async function loadWeights(){
+ let q=db.from("progress_logs").select("*").order("recorded_at",{ascending:false});
+ if(currentRole==="client")q=q.eq("client_id",currentUser.id);
+ const {data,error}=await q;
+ if(error)return notify(error.message);
+ const rows=data||[];
+ $("weightHistory").innerHTML=rows.map(w=>`<div class="card"><b>${safe(w.weight)} KG</b><p class="muted">${safe(new Date(w.recorded_at).toLocaleString())}</p><p>${safe(w.notes)}</p></div>`).join("")||"<p class='muted'>No progress records yet.</p>";
+ $("latestWeight").textContent=rows[0]?.weight??"—";
+}
+async function loadVideos(){
+ const {data,error}=await db.from("exercise_videos").select("*").order("created_at",{ascending:false});
+ if(error)return notify(error.message);
+ $("videoList").innerHTML=(data||[]).map(v=>`<div class="card"><span class="pill">${v.is_premium?"PREMIUM":"FREE"}</span><h3>${safe(v.title)}</h3><p class="muted">${safe(v.description)}</p>${v.video_url?`<a href="${safe(v.video_url)}" target="_blank" rel="noopener" style="color:#ff727a">Open video</a>`:"<p class='muted'>Video link not added.</p>"}</div>`).join("")||"<p class='muted'>No videos available yet.</p>";
+}
+async function addVideo(){
+ const title=$("newVideoTitle").value.trim(),video_url=$("newVideoUrl").value.trim();
+ if(!title||!video_url)return notify("Enter title and video URL.");
+ if(!/^https:\/\//i.test(video_url))return notify("Use a secure HTTPS video URL.");
+ const {error}=await db.from("exercise_videos").insert({title,video_url,is_premium:$("newVideoType").value==="true"});
+ if(error)return notify(error.message);
+ $("newVideoTitle").value="";$("newVideoUrl").value="";
+ notify("Video added.");loadVideos();
+}
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){showAuth();return}
+ if(event==="SIGNED_IN"||event==="INITIAL_SESSION")setTimeout(loadSession,0);
+});
+loadSession();
+</script>
+</body>
+</html>
