@@ -230,7 +230,11 @@ async function loadSession(){
  if(error||!user){showAuth();return}
  currentUser=user;
  const {data:profile,error:pError}=await db.from("profiles").select("*").eq("id",user.id).single();
- if(pError||!profile){notify("Could not load your profile. Contact the administrator.");showAuth();return}
+ if(pError||!profile){
+ notify("PROFILE ERROR: "+(pError?.message || "Profile not found")+" | CODE: "+(pError?.code || "NO_CODE"));
+ showAuth();
+ return;
+}
  currentProfile=profile;currentRole=profile.role;
  $("authScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");
  $("logoutBtn").classList.remove("hidden");
